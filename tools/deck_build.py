@@ -30,7 +30,10 @@ TEMPLATE = r'''
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="__BG__">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>__TITLE__</title>
 <style>
 :root{--bg:__BG__;--ink:__INK__;--accent:__ACCENT__;--dim:#8895a8;font:16px/1.5 system-ui,-apple-system,"PingFang SC",sans-serif}
@@ -46,19 +49,52 @@ TEMPLATE = r'''
 #tip{position:fixed;right:24px;top:20px;z-index:5;font:12px/1.4 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--dim);letter-spacing:.02em;text-align:right;white-space:nowrap}
 .note{position:fixed;left:24px;top:20px;z-index:5;font:12px/1.6 ui-monospace,monospace;color:var(--dim);max-width:50vw;display:none}
 body.notes .note{display:block}
+#subline{display:none}
+#notebtn{position:fixed;left:max(16px,env(safe-area-inset-left));top:max(12px,calc(env(safe-area-inset-top) + 6px));z-index:6;display:none;align-items:center;padding:7px 12px;border-radius:999px;border:1px solid #ffffff2e;background:rgba(10,16,26,.72);color:var(--ink);font:12px/1 system-ui,-apple-system,"PingFang SC",sans-serif;letter-spacing:.04em;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:pointer;touch-action:manipulation}
+#notebtn:active{transform:scale(.96)}
+body.notes #notebtn{background:var(--accent);color:#06121a;border-color:transparent}
+html,body{overscroll-behavior:none;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+#stage{height:100vh;height:100dvh}
+@media (max-width:820px){
+  #hud{left:max(16px,env(safe-area-inset-left));bottom:max(18px,calc(env(safe-area-inset-bottom) + 8px))}
+  #hud .kicker{font-size:10px}
+  #hud .title{font-size:clamp(15px,4.6vw,22px)}
+  #hud .sub{display:none}
+  #subline{display:block;position:fixed;left:0;right:0;top:50%;z-index:5;padding:18px max(20px,env(safe-area-inset-left));
+    text-align:center;pointer-events:none;
+    font:600 clamp(15px,4.4vw,22px)/1.55 system-ui,-apple-system,"PingFang SC",sans-serif;color:var(--accent);letter-spacing:.02em;
+    text-shadow:0 2px 18px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.7);
+    background:radial-gradient(ellipse at center,rgba(3,8,14,.82) 0%,rgba(3,8,14,.66) 55%,rgba(3,8,14,0) 100%)}
+  #dots{right:max(16px,env(safe-area-inset-right));bottom:max(18px,calc(env(safe-area-inset-bottom) + 8px));gap:6px}
+  #dots i{width:6px;height:6px}
+  #tip{right:max(14px,env(safe-area-inset-right));top:max(12px,calc(env(safe-area-inset-top) + 6px));font-size:10px;line-height:1.5;max-width:58vw;white-space:normal}
+  .note{left:max(16px,env(safe-area-inset-left));top:max(56px,calc(env(safe-area-inset-top) + 50px));font-size:11px;max-width:86vw;background:rgba(0,0,0,.78);padding:10px 12px;border-radius:10px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+}
+@media (pointer:coarse){#notebtn{display:inline-flex}}
+@media (max-height:480px){
+  #hud{bottom:max(10px,env(safe-area-inset-bottom))}
+  #hud .title{font-size:14px;margin:3px 0 0}
+  #hud .sub{display:none}
+  #dots{bottom:max(10px,env(safe-area-inset-bottom))}
+  #tip{font-size:9px}
+}
 </style>
 </head>
 <body>
 <canvas id="stage"></canvas>
 <div id="hud"><div class="kicker" id="kicker"></div><div class="title" id="title"></div><div class="sub" id="sub"></div></div>
-<div id="dots"></div><div id="tip">← → 翻页 · N 备注 · 资料 apec.org</div><div class="note" id="note"></div>
+<div id="subline"></div>
+<div id="dots"></div><div id="tip">← → 翻页 · N 备注 · 资料 apec.org</div>
+<button id="notebtn" type="button" aria-label="显示演讲备注">备注</button><div class="note" id="note"></div>
 <script type="module">
 import * as THREE from '__THREE_URL__';
 const DATA = __DATA__;
 const canvas = document.getElementById('stage');
-const renderer = new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const MOBILE = matchMedia('(pointer:coarse)').matches || Math.min(innerWidth,innerHeight) < 600;
+const renderer = new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1, MOBILE?1.75:2));
 const camera = new THREE.PerspectiveCamera(45,1,0.1,1000);
+camera.aspect=innerWidth/Math.max(1,innerHeight);camera.updateProjectionMatrix();
 const clock = new THREE.Clock();
 const lerp=(a,b,t)=>a+(b-a)*t;
 const clamp=x=>Math.max(0,Math.min(1,x));
@@ -68,18 +104,32 @@ const accent=new THREE.Color(DATA.theme?.accent||'#5eead4');
 
 /* ---- 字形图集文字（支持 style 原子） ---- */
 class GlyphText {
-  constructor(text,color,size=140){
+  constructor(text,color,size=140,lineH=1.25){
     this.glyphs=[];this.mats=[];
+    this.lineH=lineH;
     const mc=document.createElement('canvas').getContext('2d');
     const font=`700 ${size}px system-ui,-apple-system,"PingFang SC",sans-serif`;
-    mc.font=font;let x=0;
-    for(const ch of text){const w=mc.measureText(ch).width||size*.5;this.glyphs.push({ch,x,w});x+=w+2;}
-    this.totalW=x;
-    const pad=4,W=Math.ceil(this.totalW)+pad*2,H=Math.ceil(size*1.35)+pad*2;
+    mc.font=font;
+    /* 按行排版：每行独立测宽，行内居中 */
+    const rows=[];let row=[],x=0,ink=0;
+    for(const ch of String(text)){
+      if(ch==='\n'){rows.push({chars:row,w:ink});row=[];x=0;ink=0;continue;}
+      const w=mc.measureText(ch).width||size*.5;
+      row.push({ch,x,w});x+=w+2;ink=x-2;
+    }
+    rows.push({chars:row,w:ink});
+    this.totalW=Math.max(size*.5,...rows.map(r=>r.w));
+    this.lineCount=rows.length;
+    this.baseW=this.totalW/size;this.baseH=this.lineCount*lineH;
+    rows.forEach((r,li)=>{
+      const off=(this.totalW-r.w)/2;
+      r.chars.forEach(c=>this.glyphs.push({ch:c.ch,x:c.x+off,w:c.w,y:li*size*lineH}));
+    });
+    const pad=4,W=Math.ceil(this.totalW)+pad*2,H=Math.ceil(size*(lineH+.1)*this.lineCount)+pad*2;
     const atlas=document.createElement('canvas');atlas.width=W;atlas.height=H;
     const ctx=atlas.getContext('2d');ctx.font=font;ctx.fillStyle='#fff';ctx.textBaseline='top';
     for(const g of this.glyphs){
-      ctx.fillText(g.ch,pad+g.x,pad);g.u=(pad+g.x)/W;g.v=pad/H;g.uw=Math.min(g.w/W,1);g.vh=Math.min(size*1.25/H,1);
+      ctx.fillText(g.ch,pad+g.x,pad+g.y);g.u=(pad+g.x)/W;g.v=(pad+g.y)/H;g.uw=Math.min(g.w/W,1);g.vh=Math.min(size*lineH/H,1);
     }
     this.texture=new THREE.CanvasTexture(atlas);
     this.texture.minFilter=THREE.LinearFilter;this.texture.generateMipmaps=false;this.texture.flipY=false;
@@ -126,8 +176,9 @@ class GlyphText {
         vertexShader:vs,fragmentShader:fs,transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide,premultipliedAlpha:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor
       });
       const mesh=new THREE.Mesh(geo,mat);
-      mesh.scale.set(g.w/size,1.25,1);
-      mesh.position.set(g.x/size-this.totalW/(2*size),0,0);
+      mesh.scale.set(g.w/size,lineH,1);
+      /* g.x 是字形左边缘，平面以中心为原点，需补半个字宽 */
+      mesh.position.set((g.x+g.w/2)/size-this.totalW/(2*size),((this.lineCount-1)*lineH/2)-g.y/size,0);
       mesh.renderOrder=10;
       group.add(mesh);this.mats.push(mat);
     }
@@ -255,10 +306,13 @@ const TEXT_STYLES=['rise','blur','drop','fade','typewriter'];
 
 /* ---- CAMERA 相机运动原子 ---- */
 const mouse={x:0,y:0};
-addEventListener('pointermove',e=>{mouse.x=(e.clientX/innerWidth-.5)*2;mouse.y=-(e.clientY/innerHeight-.5)*2;},{passive:true});
+addEventListener('pointermove',e=>{
+  if(e.pointerType&&e.pointerType!=='mouse')return;   /* 触摸滑动不驱动视差 */
+  mouse.x=(e.clientX/innerWidth-.5)*2;mouse.y=-(e.clientY/innerHeight-.5)*2;
+},{passive:true});
 function applyCamera(cfg,t,p){
   const o=Object.assign({parallax:0,fovZoom:0,roll:0,shake:0,dolly:0,fov:45},cfg||{});
-  if(o.parallax){p.x+=mouse.x*o.parallax;p.y+=mouse.y*o.parallax;}
+  if(o.parallax&&!MOBILE){p.x+=mouse.x*o.parallax;p.y+=mouse.y*o.parallax;}
   if(o.dolly)p.z+=Math.sin(t*.3)*o.dolly;
   if(o.shake){p.x+=(Math.random()-.5)*o.shake;p.y+=(Math.random()-.5)*o.shake;}
   camera.position.copy(p);camera.lookAt(0,Math.sin(t*.2)*.3,0);
@@ -324,6 +378,64 @@ function homography(src,dst){const A=[],b=[];
   for(let i=0;i<4;i++){const [x,y]=src[i],[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v);}
   const h=solve8(A,b);return new THREE.Matrix3().set(h[0],h[1],h[2],h[3],h[4],h[5],h[6],h[7],1);}
 
+/* ---- 文字排版：按视口自适应（横屏单行 / 竖屏折行） ---- */
+const FOV_HALF=Math.tan(Math.PI/8),TEXT_Z=1.5,CAM_Z=9;
+function isNarrow(){return innerHeight>innerWidth*1.05||innerWidth<560;}
+/* 按真实字宽折行：ASCII 词（含年份、区间）整体不拆 */
+const measCtx=document.createElement('canvas').getContext('2d');
+measCtx.font='700 100px system-ui,-apple-system,"PingFang SC",sans-serif';
+function emWidth(s){return measCtx.measureText(s).width/100;}
+function tokenize(text){
+  const toks=[];let buf='';
+  for(const ch of String(text||'')){
+    if(/[A-Za-z0-9.,:;!?%+\-/&()—–]/.test(ch)){buf+=ch;continue;}
+    if(buf){toks.push(buf);buf='';}
+    if(ch===' '||ch==='\n')toks.push(ch);else toks.push(ch);
+  }
+  if(buf)toks.push(buf);
+  return toks;
+}
+/* 竖屏时副标题交给 HTML 渲染（原生折行、可读性最好），3D 层只保留大标题 */
+/* 文字平面上的可视宽度与安全宽度 */
+function viewFit(){
+  const aspect=innerWidth/Math.max(1,innerHeight);
+  /* 竖屏用更保守的相机距离（推拉会让画面变窄） */
+  const z=isNarrow()?8.5:CAM_Z;
+  const visW=2*Math.max(1,z-TEXT_Z)*FOV_HALF*aspect;
+  return {visW,fit:Math.min(9,visW*.86)};
+}
+/* 先量标题宽度，决定副标题折几行（保证字号层级与可读性） */
+function planText(txt,subtitle){
+  const nar=isNarrow();
+  const {fit}=viewFit();
+  const maxW=nar?fit*.94:Math.min(fit,6.5);
+  const tScale=Math.min(1,maxW/Math.max(.001,txt.baseW));
+  /* 竖屏：副标题不画进 3D，交给 HUD 的 HTML 文本 */
+  if(nar)return {nar,fit,tScale,sScale:0,subStr:''};
+  return {nar,fit,tScale,sScale:1,subStr:subtitle||''};
+}
+function layoutText(txt,sub,nar,fit,tScale,sScale){
+  if(!nar){
+    const maxW=Math.min(fit,6.5),sMaxW=Math.min(fit*1.15,8.5);
+    tScale=Math.min(1,maxW/Math.max(.001,txt.baseW));
+    sScale=Math.min(1,sMaxW/Math.max(.001,sub.baseW));
+  }
+  if(nar){
+    const titleH=txt.lineH*tScale;
+    txt.mesh.scale.setScalar(tScale);
+    txt.mesh.position.set(0,1.05,1.5);
+    sub.mesh.visible=false;
+    return {narrow:true,center:1.05,height:titleH+1.0,width:fit,titleH};
+  }
+  {
+    txt.mesh.scale.setScalar(tScale);
+    sub.mesh.scale.setScalar(sScale);
+    txt.mesh.position.set(0,1.6,1.5);
+    sub.mesh.position.set(0,0.5-(sub.lineCount-1)*sub.lineH*sScale*.5,1.5);
+    return {narrow:false,center:.9,height:3.6,width:Math.max(txt.baseW*tScale,sub.baseW*sScale)};
+  }
+}
+
 /* ---- 场景构建（fx 注册表驱动） ---- */
 const scenes=[];
 function buildSlide(idx){
@@ -338,13 +450,16 @@ function buildSlide(idx){
   const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(5,8,6);scene.add(light);
   scene.add(new THREE.AmbientLight(accent,.6));
   const txt=new GlyphText(s.title||'',DATA.theme?.ink||'#ffffff',140);
-  txt.mesh.position.set(0,1.6,1.5);txt.mesh.scale.setScalar(Math.min(1,6.5/(txt.totalW/140)));
-  const sub=new GlyphText(s.subtitle||'',DATA.theme?.accent||'#5eead4',72);
-  sub.mesh.position.set(0,0.5,1.5);sub.mesh.scale.setScalar(Math.min(1,8.5/(sub.totalW/72)));
+  const plan=planText(txt,s.subtitle||'');
+  const sub=new GlyphText(plan.subStr,DATA.theme?.accent||'#5eead4',72,.95);
+  const box=layoutText(txt,sub,plan.nar,plan.fit,plan.tScale,plan.sScale);
   const textScene=new THREE.Scene();textScene.add(txt.mesh);textScene.add(sub.mesh);
   const tf=fx.text||{};
   const scrim=fx.scrim||{};
   if(scrim.opacity>0){
+    /* 竖屏时衬底贴着文字块，宽度不再用桌面固定值 */
+    const sw=box.narrow?Math.min(box.width+1.2,plan.fit*1.06):(scrim.width||16);
+    const sh=box.narrow?box.height+1.0:(scrim.height||6);
     const mat=new THREE.ShaderMaterial({
       uniforms:{uO:{value:scrim.opacity},uSoft:{value:scrim.soft??0.62}},
       vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -352,8 +467,8 @@ function buildSlide(idx){
         void main(){vec2 d=(vUv-.5)*2.;float r=length(d);float a=(1.-smoothstep(uSoft,1.,r))*uO;gl_FragColor=vec4(0.,0.,0.,a);}`,
       transparent:true,depthTest:false,depthWrite:false
     });
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(scrim.width||16,scrim.height||6),mat);
-    m.position.set(0,1.0,1.2);m.renderOrder=-1;textScene.add(m);
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(sw,sh),mat);
+    m.position.set(0,box.narrow?box.center:1.0,1.2);m.renderOrder=-1;textScene.add(m);
   }
   [txt,sub].forEach(t=>{
     const style=Math.max(0,TEXT_STYLES.indexOf(tf.style||'rise'));
@@ -363,6 +478,26 @@ function buildSlide(idx){
   return {scene,textScene,group,updaters,txt,sub,fx,post:fx.post||DATA.fx?.post||null,camera:fx.camera||DATA.fx?.camera||null};
 }
 function ensure(idx){return scenes[idx]||(scenes[idx]=buildSlide(idx));}
+/* 视口宽高比变化（横竖屏切换 / 窗口缩放）时重建文字排版 */
+function layoutKey(){return `${innerWidth}x${innerHeight}`;}
+let builtKey=layoutKey();
+function rebuildAll(){
+  scenes.forEach(item=>{
+    if(!item)return;
+    [item.txt,item.sub].forEach(t=>{
+      t.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});
+      if(t.texture)t.texture.dispose();
+    });
+    item.scene.traverse(o=>{
+      if(o.geometry)o.geometry.dispose();
+      if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose());}
+    });
+  });
+  scenes.length=0;
+  trans=null;
+  builtKey=layoutKey();
+  ensure(cur);
+}
 
 /* ---- 全屏 RT 与当前状态 ---- */
 function makeRT(){return new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});}
@@ -372,7 +507,20 @@ const dots=el('dots');DATA.slides.forEach(()=>dots.appendChild(document.createEl
 function updateHUD(idx){const s=DATA.slides[idx];
   el('kicker').textContent=`${String(idx+1).padStart(2,'0')} / ${String(DATA.slides.length).padStart(2,'0')}`;
   el('title').textContent=s.title||'';el('sub').textContent=s.subtitle||'';el('note').textContent=s.note||'';
+  setSubline(MOBILE?s.subtitle||'':'');
   [...dots.children].forEach((d,i)=>d.classList.toggle('on',i===idx));}
+/* 竖屏副标题只在 "·" 处断行：每个语义片段整体不折行，避免 "2026—2030" 被拆开 */
+function setSubline(txt){
+  const box=el('subline');box.textContent='';
+  if(!txt)return;
+  const segs=txt.split(/\s*·\s*/).filter(Boolean);
+  segs.forEach((seg,i)=>{
+    if(i)box.appendChild(document.createTextNode(' '));
+    const span=document.createElement('span');
+    /* 分隔符粘在前一段末尾，断行时不会以 "·" 开头 */
+    span.textContent=seg+(i<segs.length-1?'\u00a0·':'');span.style.whiteSpace='nowrap';
+    box.appendChild(span);
+  });}
 function go(n){const next=(n+DATA.slides.length)%DATA.slides.length;if(next===cur)return;
   ensure(cur);ensure(next);trans={from:cur,to:next,start:performance.now()};cur=next;updateHUD(cur);
   const ttype=(DATA.transition&&DATA.transition.type)||'portal';
@@ -381,6 +529,40 @@ addEventListener('keydown',e=>{
   if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();go(cur+1);}
   if(e.key==='ArrowLeft')go(cur-1);
   if(e.key.toLowerCase()==='n')document.body.classList.toggle('notes');});
+/* ---- 触摸 / 鼠标手势：左右滑动或点两侧翻页 ---- */
+const noteBtn=el('notebtn');
+noteBtn.addEventListener('click',e=>{e.stopPropagation();document.body.classList.toggle('notes');});
+let ptr=null;
+canvas.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  ptr={x:e.clientX,y:e.clientY,t:performance.now(),moved:false};
+},{passive:true});
+canvas.addEventListener('pointermove',e=>{
+  if(!ptr)return;
+  if(Math.abs(e.clientX-ptr.x)>8||Math.abs(e.clientY-ptr.y)>8)ptr.moved=true;
+},{passive:true});
+canvas.addEventListener('pointerup',e=>{
+  if(!ptr)return;
+  const dx=e.clientX-ptr.x,dy=e.clientY-ptr.y,dt=performance.now()-ptr.t;
+  const touch=e.pointerType!=='mouse',moved=ptr.moved;
+  ptr=null;
+  if(dt<700&&Math.abs(dx)>Math.max(36,Math.abs(dy)*1.2)){
+    go(cur+(dx<0?1:-1));return;
+  }
+  if(touch&&!moved&&dt<350){
+    const zone=e.clientX/innerWidth;
+    if(zone<0.32)go(cur-1);else if(zone>0.68)go(cur+1);
+  }
+},{passive:true});
+canvas.addEventListener('pointercancel',()=>{ptr=null;},{passive:true});
+/* 双击全屏（移动端浏览器地址栏收起的替代） */
+canvas.addEventListener('dblclick',()=>{
+  if(document.fullscreenElement)document.exitFullscreen?.();
+  else document.documentElement.requestFullscreen?.().catch(()=>{});
+});
+addEventListener('resize',()=>{if(layoutKey()!==builtKey)rebuildAll();},{passive:true});
+addEventListener('orientationchange',()=>{setTimeout(()=>{if(layoutKey()!==builtKey)rebuildAll();},250);});
+if(MOBILE)el('tip').textContent='滑动翻页 · 点两侧翻页 · 资料 apec.org';
 ensure(0);updateHUD(0);
 
 /* ---- 渲染一页到 RT ---- */
@@ -388,7 +570,9 @@ function renderSlide(item,target,t,p,dt,textAlpha=1){
   item.updaters.forEach(fn=>fn&&fn(t,dt));
   item.txt.animate(textAlpha<1?1:p,t);item.sub.animate(textAlpha<1?1:p,t);
   [item.txt,item.sub].forEach(x=>x.mats.forEach(m=>{m.uniforms.uAlpha.value=textAlpha;}));
-  const base=new THREE.Vector3((p-.5)*2.4,1.0+p*.6,9);
+  /* 入场时相机从左侧推入，结束时回到正中；竖屏收窄横移量避免文字被推出画面 */
+  const pan=Math.min(1,(innerWidth/Math.max(1,innerHeight))/1.2);
+  const base=new THREE.Vector3((p-1)*2.4*pan,1.0+p*.6,9);
   applyCamera(item.camera,t,base);
   renderer.setRenderTarget(target);
   renderer.autoClear=false;
