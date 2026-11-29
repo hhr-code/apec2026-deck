@@ -1,0 +1,243 @@
+{
+  "title": "APEC 2026 深圳",
+  "theme": {
+    "bg": "#050b14",
+    "ink": "#f2f6ff",
+    "accent": "#4fd1c5"
+  },
+  "transition": {
+    "type": "fade",
+    "duration": 700
+  },
+  "fx": {
+    "post": {
+      "tone": "aces",
+      "vignette": 0.2,
+      "grain": 0.016,
+      "ca": 0.0012,
+      "saturation": 1.05
+    }
+  },
+  "slides": [
+    {
+      "id": "open",
+      "title": "APEC 2026",
+      "subtitle": "深圳 · 11 月 18—19 日 · 第 33 次领导人会议",
+      "note": "口径来自 2026 APEC 领导人宣言：2026 年 11 月 18—19 日，APEC 经济领导人在中国深圳集会。",
+      "scene": "starfield",
+      "fx": {
+        "post": {
+          "tone": "aces",
+          "vignette": 0.32,
+          "grain": 0.02,
+          "ca": 0.002
+        },
+        "text": {
+          "style": "rise",
+          "stagger": 0.55
+        },
+        "scene": [
+          "starfield",
+          "glow"
+        ],
+        "camera": {
+          "parallax": 0.6,
+          "fovZoom": 2.2,
+          "fov": 45
+        },
+        "sceneFx": {
+          "depth": 4,
+          "scale": 1
+        }
+      }
+    },
+    {
+      "id": "what",
+      "title": "什么是 APEC",
+      "subtitle": "1989 年成立的亚太区域经济论坛 · 21 个成员",
+      "note": "APEC 1989 年成立，是亚太区域经济论坛，现有 21 个成员经济体。目标是让商品、服务、投资和人员更顺畅地跨境流动。",
+      "scene": "orbit",
+      "fx": {
+        "post": {
+          "tone": "aces",
+          "exposure": 1.05,
+          "vignette": 0.14
+        },
+        "text": {
+          "style": "blur",
+          "stagger": 0.45
+        },
+        "scene": [
+          "orbit",
+          "particles"
+        ],
+        "camera": {
+          "parallax": 0.35,
+          "fovZoom": 2.5
+        },
+        "sceneFx": {
+          "depth": 9,
+          "scale": 0.85
+        }
+      }
+    },
+    {
+      "id": "theme",
+      "title": "主题",
+      "subtitle": "共建亚太共同体，携手繁荣",
+      "note": "宣言原文主题：Building an Asia-Pacific Community to Prosper Together；中国主办的三大优先方向：Openness, Innovation, Cooperation（开放、创新、合作）。",
+      "scene": "pulse",
+      "fx": {
+        "post": {
+          "tone": "agx",
+          "saturation": 1.12,
+          "vignette": 0.18
+        },
+        "text": {
+          "style": "typewriter",
+          "stagger": 0.6
+        },
+        "scene": [
+          "pulse",
+          "grid"
+        ],
+        "camera": {
+          "roll": 0.012,
+          "dolly": 0.6
+        },
+        "sceneFx": {
+          "depth": 7,
+          "scale": 0.9
+        }
+      }
+    },
+    {
+      "id": "priorities",
+      "title": "三大优先方向",
+      "subtitle": "开放 · 创新 · 合作",
+      "note": "开放：坚持开放的区域主义，推进亚太自贸区（FTAAP）议程。创新：数字技术与人工智能作为增长引擎。合作：互联互通、供应链韧性、能源与粮食安全。",
+      "scene": "helix",
+      "fx": {
+        "post": {
+          "tone": "aces",
+          "bloom": 0.18,
+          "vignette": 0.2,
+          "grain": 0.018
+        },
+        "text": {
+          "style": "rise",
+          "stagger": 0.5
+        },
+        "scene": [
+          "helix",
+          "particles"
+        ],
+        "camera": {
+          "fovZoom": 2,
+          "parallax": 0.3
+        },
+        "sceneFx": {
+          "depth": 16,
+          "scale": 0.75
+        }
+      }
+    },
+    {
+      "id": "outcomes",
+      "title": "宣言落点",
+      "subtitle": "贸易数字化 2027—2030 · AI 倡议 2026—2030",
+      "note": "宣言欢迎《APEC 贸易数字化合作框架（2027—2030）》，认可《APEC 人工智能倡议（2026—2030）》，并通过关于数字与新兴技术促进就业繁荣的声明。",
+      "scene": "tower",
+      "fx": {
+        "post": {
+          "tone": "aces",
+          "contrast": 1.08,
+          "saturation": 1.1,
+          "vignette": 0.16
+        },
+        "text": {
+          "style": "drop",
+          "stagger": 0.5
+        },
+        "scene": [
+          "tower",
+          "particles"
+        ],
+        "camera": {
+          "shake": 0.012,
+          "dolly": 0.8
+        },
+        "sceneFx": {
+          "depth": 9,
+          "scale": 0.85
+        }
+      }
+    },
+    {
+      "id": "host",
+      "title": "东道主",
+      "subtitle": "深圳 · 粤港澳大湾区",
+      "note": "2026 年 APEC 由中国主办，领导人会议在深圳举行。宣言感谢中国政府和深圳市民的热情接待与周到安排。",
+      "scene": "dominoes",
+      "fx": {
+        "post": {
+          "tone": "agx",
+          "vignette": 0.2,
+          "ca": 0.0018
+        },
+        "text": {
+          "style": "rise",
+          "stagger": 0.55
+        },
+        "scene": [
+          "rain",
+          "particles"
+        ],
+        "camera": {
+          "parallax": 0.4,
+          "dolly": 0.9
+        },
+        "sceneFx": {
+          "depth": 8,
+          "scale": 0.9
+        }
+      }
+    },
+    {
+      "id": "next",
+      "title": "下一站",
+      "subtitle": "越南 2027 · 墨西哥 2028 · 新加坡 2030",
+      "note": "宣言列出后续主办年份：越南 2027、墨西哥 2028、新加坡 2030、日本 2031、智利 2032、巴布亚新几内亚 2033、秘鲁 2034。",
+      "scene": "wave",
+      "fx": {
+        "post": {
+          "tone": "aces",
+          "vignette": 0.24,
+          "fade": 0.04,
+          "fadeColor": [
+            0.02,
+            0.05,
+            0.08
+          ]
+        },
+        "text": {
+          "style": "rise",
+          "stagger": 0.6,
+          "wave": 0.04
+        },
+        "scene": [
+          "wave",
+          "scanline"
+        ],
+        "camera": {
+          "roll": 0.018,
+          "dolly": 1
+        },
+        "sceneFx": {
+          "depth": 7,
+          "scale": 0.9
+        }
+      }
+    }
+  ]
+}

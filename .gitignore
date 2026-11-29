@@ -1,0 +1,10 @@
+.DS_Store
+shot-*.png
+q*.png
+r*.png
+s*.png
+p[0-9].html
+q[0-9].html
+r[0-9].html
+s[0-9].html
+__pycache__/
