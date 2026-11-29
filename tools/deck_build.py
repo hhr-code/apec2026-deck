@@ -46,7 +46,7 @@ TEMPLATE = r'''
 #dots{position:fixed;right:24px;bottom:24px;z-index:5;display:flex;gap:7px}
 #dots i{width:7px;height:7px;border-radius:50%;background:#ffffff33;transition:.3s}
 #dots i.on{background:var(--accent);transform:scale(1.5)}
-#tip{position:fixed;right:24px;top:20px;z-index:5;font:12px/1.4 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--dim);letter-spacing:.02em;text-align:right;white-space:nowrap}
+#tip{position:fixed;right:24px;top:20px;z-index:5;font:12px/1.4 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--dim);letter-spacing:.02em;text-align:right;white-space:nowrap;text-shadow:0 1px 6px rgba(0,0,0,.85)}
 .note{position:fixed;left:24px;top:20px;z-index:5;font:12px/1.6 ui-monospace,monospace;color:var(--dim);max-width:50vw;display:none}
 body.notes .note{display:block}
 #subline{display:none}
@@ -72,10 +72,10 @@ html,body{overscroll-behavior:none;touch-action:none;-webkit-tap-highlight-color
 }
 @media (pointer:coarse){#notebtn{display:inline-flex}}
 @media (max-height:480px){
-  #hud{bottom:max(10px,env(safe-area-inset-bottom))}
-  #hud .title{font-size:14px;margin:3px 0 0}
+  #hud{bottom:max(16px,calc(env(safe-area-inset-bottom) + 8px))}
+  #hud .title{font-size:14px;margin:2px 0 0;line-height:1.3}
   #hud .sub{display:none}
-  #dots{bottom:max(10px,env(safe-area-inset-bottom))}
+  #dots{bottom:max(16px,calc(env(safe-area-inset-bottom) + 8px))}
   #tip{font-size:9px}
 }
 </style>
@@ -84,7 +84,7 @@ html,body{overscroll-behavior:none;touch-action:none;-webkit-tap-highlight-color
 <canvas id="stage"></canvas>
 <div id="hud"><div class="kicker" id="kicker"></div><div class="title" id="title"></div><div class="sub" id="sub"></div></div>
 <div id="subline"></div>
-<div id="dots"></div><div id="tip">← → 翻页 · N 备注 · 资料 apec.org</div>
+<div id="dots"></div><div id="tip">__TIP__</div>
 <button id="notebtn" type="button" aria-label="显示演讲备注">备注</button><div class="note" id="note"></div>
 <script type="module">
 import * as THREE from '__THREE_URL__';
@@ -206,6 +206,22 @@ const PostFX=(()=>{
         vec2 d=vUv-.5;vec3 c;
         if(uCA>.0001){vec2 k=d*dot(d,d)*uCA;c=vec3(texture2D(tA,vUv-k).r,texture2D(tA,vUv).g,texture2D(tA,vUv+k).b);}
         else c=texture2D(tA,vUv).rgb;
+        if(uHal>.0001){
+          /* 亮部外溢：取四周大半径采样，只把高于阈值的部分加回来，避免整体发灰 */
+          vec2 px=1.5/uRes;
+          vec3 b=vec3(0.);
+          b+=texture2D(tA,vUv+vec2( 4.,0.)*px).rgb;
+          b+=texture2D(tA,vUv+vec2(-4.,0.)*px).rgb;
+          b+=texture2D(tA,vUv+vec2(0., 4.)*px).rgb;
+          b+=texture2D(tA,vUv+vec2(0.,-4.)*px).rgb;
+          b+=texture2D(tA,vUv+vec2( 3., 3.)*px).rgb;
+          b+=texture2D(tA,vUv+vec2(-3., 3.)*px).rgb;
+          b+=texture2D(tA,vUv+vec2( 3.,-3.)*px).rgb;
+          b+=texture2D(tA,vUv+vec2(-3.,-3.)*px).rgb;
+          b/=8.;
+          b=max(b-.35,0.);
+          c+=b*b*uHal;
+        }
         c=max(c,0.)*uExp;
         if(uTone>1.5)c=aces(c);
         c=pow(max(c,0.),vec3(1./2.2));
@@ -485,8 +501,12 @@ function rebuildAll(){
   scenes.forEach(item=>{
     if(!item)return;
     [item.txt,item.sub].forEach(t=>{
-      t.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});
       if(t.texture)t.texture.dispose();
+    });
+    /* 文字场景里除字形外还有 scrim 衬底，统一遍历才不会漏释放 */
+    item.textScene.traverse(o=>{
+      if(o.geometry)o.geometry.dispose();
+      if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose());}
     });
     item.scene.traverse(o=>{
       if(o.geometry)o.geometry.dispose();
@@ -562,7 +582,7 @@ canvas.addEventListener('dblclick',()=>{
 });
 addEventListener('resize',()=>{if(layoutKey()!==builtKey)rebuildAll();},{passive:true});
 addEventListener('orientationchange',()=>{setTimeout(()=>{if(layoutKey()!==builtKey)rebuildAll();},250);});
-if(MOBILE)el('tip').textContent='滑动翻页 · 点两侧翻页 · 资料 apec.org';
+if(MOBILE)el('tip').textContent=DATA.tipMobile||'滑动翻页 · 点两侧翻页 · 双击全屏';
 ensure(0);updateHUD(0);
 
 /* ---- 渲染一页到 RT ---- */
@@ -634,6 +654,10 @@ def build(outline: dict, offline: bool) -> str:
     data = json.dumps({
         "title": outline.get("title", "3D Deck"),
         "theme": outline.get("theme", {}),
+        "transition": outline.get("transition", {}),
+        "fx": outline.get("fx", {}),
+        "tip": outline.get("tip", ""),
+        "tipMobile": outline.get("tipMobile", ""),
         "slides": outline.get("slides", []),
     }, ensure_ascii=False, separators=(",", ":"))
     if "</script>" in data.lower():
@@ -641,6 +665,7 @@ def build(outline: dict, offline: bool) -> str:
     url = "./three.module.js" if offline else THREE_CDN
     html = (TEMPLATE
             .replace("__TITLE__", outline.get("title", "3D Deck"))
+            .replace("__TIP__", outline.get("tip") or "← → 翻页 · N 备注")
             .replace("__BG__", outline.get("theme", {}).get("bg", "#0d1016"))
             .replace("__INK__", outline.get("theme", {}).get("ink", "#e8edf5"))
             .replace("__ACCENT__", outline.get("theme", {}).get("accent", "#5eead4"))
