@@ -13,6 +13,17 @@
 - APEC China 2026 官网（apec2026.cn）
 - APEC 官网：APEC Economic Leaders' Week 2026 — Why It Matters
 
+## 效果原子
+
+每页 `fx` 由独立原子组合，可在 `outline.json` 里按页覆盖：
+
+- `scene`: `starfield` `orbit` `pulse` `grid` `helix` `wave` `tower` `dominoes` `rain` `particles` `glow` `scanline` `swarm` `curve` `selectbox`
+- `post`: 曝光 / 色调 / 对比 / 饱和 / 暗角 / 颗粒 / 色差 / 淡出
+- `text`: 逐字动画样式（`rise` `blur` `drop` `fade` `typewriter`）与错峰
+- `camera`: 视差 / 推拉 / 抖动 / 滚转
+- `sceneFx`: `depth` 后移、`scale` 缩放、`offset` 平移，用来给文字让位
+- `scrim`: 文字安全区衬底，`opacity` / `width` / `height` / `soft`
+
 ## 结构
 
 ```
@@ -26,8 +37,8 @@ three.core.js         # 离线 Three.js 依赖
 重新生成：
 
 ```sh
-python3 deck_build.py outline.json -o deck.html --offline
-python3 deck_offline.py deck.html
+python3 tools/deck_build.py outline.json -o deck.html --offline
+python3 tools/deck_offline.py deck.html
 ```
 
 脚本来自 skills-market 仓库的 `3d-html-deck` skill。

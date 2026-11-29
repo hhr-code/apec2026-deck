@@ -48,6 +48,12 @@
         "sceneFx": {
           "depth": 4,
           "scale": 1
+        },
+        "scrim": {
+          "opacity": 0.66,
+          "width": 17,
+          "height": 7.0,
+          "soft": 0.46
         }
       }
     },
@@ -76,8 +82,18 @@
           "fovZoom": 2.5
         },
         "sceneFx": {
-          "depth": 9,
-          "scale": 0.85
+          "depth": 14,
+          "scale": 0.8,
+          "offset": [
+            4.6,
+            2.2
+          ]
+        },
+        "scrim": {
+          "opacity": 0.66,
+          "width": 17,
+          "height": 7.0,
+          "soft": 0.46
         }
       }
     },
@@ -106,8 +122,18 @@
           "dolly": 0.6
         },
         "sceneFx": {
-          "depth": 7,
-          "scale": 0.9
+          "depth": 10,
+          "scale": 0.86,
+          "offset": [
+            4.4,
+            1.2
+          ]
+        },
+        "scrim": {
+          "opacity": 0.66,
+          "width": 17,
+          "height": 7.0,
+          "soft": 0.46
         }
       }
     },
@@ -137,8 +163,18 @@
           "parallax": 0.3
         },
         "sceneFx": {
-          "depth": 16,
-          "scale": 0.75
+          "depth": 22,
+          "scale": 0.62,
+          "offset": [
+            0,
+            0
+          ]
+        },
+        "scrim": {
+          "opacity": 0.66,
+          "width": 17,
+          "height": 7.0,
+          "soft": 0.46
         }
       }
     },
@@ -147,7 +183,7 @@
       "title": "宣言落点",
       "subtitle": "贸易数字化 2027—2030 · AI 倡议 2026—2030",
       "note": "宣言欢迎《APEC 贸易数字化合作框架（2027—2030）》，认可《APEC 人工智能倡议（2026—2030）》，并通过关于数字与新兴技术促进就业繁荣的声明。",
-      "scene": "tower",
+      "scene": "wave",
       "fx": {
         "post": {
           "tone": "aces",
@@ -160,7 +196,7 @@
           "stagger": 0.5
         },
         "scene": [
-          "tower",
+          "wave",
           "particles"
         ],
         "camera": {
@@ -168,8 +204,18 @@
           "dolly": 0.8
         },
         "sceneFx": {
-          "depth": 9,
-          "scale": 0.85
+          "depth": 12,
+          "scale": 0.9,
+          "offset": [
+            0,
+            -1.4
+          ]
+        },
+        "scrim": {
+          "opacity": 0.66,
+          "width": 17,
+          "height": 7.0,
+          "soft": 0.46
         }
       }
     },
@@ -198,8 +244,18 @@
           "dolly": 0.9
         },
         "sceneFx": {
-          "depth": 8,
-          "scale": 0.9
+          "depth": 14,
+          "scale": 0.8,
+          "offset": [
+            0,
+            0
+          ]
+        },
+        "scrim": {
+          "opacity": 0.66,
+          "width": 17,
+          "height": 7.0,
+          "soft": 0.46
         }
       }
     },
@@ -236,6 +292,12 @@
         "sceneFx": {
           "depth": 7,
           "scale": 0.9
+        },
+        "scrim": {
+          "opacity": 0.66,
+          "width": 17,
+          "height": 7.0,
+          "soft": 0.46
         }
       }
     }
